@@ -1,0 +1,65 @@
+name: Gold V4 paper signals
+
+on:
+  schedule:
+    # Tehran = UTC+03:30. Start 17 minutes before each session.
+    - cron: '43 15 * * 1-5'
+    - cron: '13 18 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Test services or start one trading session'
+        type: choice
+        options:
+          - test
+          - first
+          - second
+        default: test
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-v4-${{ github.event_name == 'schedule' && (github.event.schedule == '43 15 * * 1-5' && 'first' || 'second') || inputs.mode }}
+  cancel-in-progress: false
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      PRICE_SOURCE: biquote
+      STRUCTURE_V4_BOT_DB: ${{ runner.temp }}/gold-v4.sqlite3
+      MODE: ${{ github.event_name == 'schedule' && (github.event.schedule == '43 15 * * 1-5' && 'first' || 'second') || inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline tests
+        run: python -m unittest -v
+      - name: Run bot
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$TELEGRAM_BOT_TOKEN" || -z "$TELEGRAM_CHAT_ID" ]]; then
+            echo "Configure TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in repository Actions secrets."
+            exit 1
+          fi
+          if [[ "$MODE" == test ]]; then
+            price_status=0
+            telegram_status=0
+            python -u bot_liquidity_structure_v4.py check || price_status=$?
+            python -u bot_liquidity_structure_v4.py test-telegram || telegram_status=$?
+            if [[ "$price_status" != 0 || "$telegram_status" != 0 ]]; then
+              exit 1
+            fi
+          else
+            python -u bot_liquidity_structure_v4.py github-live --session "$MODE"
+          fi
