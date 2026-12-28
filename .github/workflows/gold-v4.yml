@@ -30,7 +30,6 @@ jobs:
     timeout-minutes: 355
     env:
       PRICE_SOURCE: biquote
-      STRUCTURE_V4_BOT_DB: ${{ runner.temp }}/gold-v4.sqlite3
       MODE: ${{ github.event_name == 'schedule' && (github.event.schedule == '43 15 * * 1-5' && 'first' || 'second') || inputs.mode }}
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +42,7 @@ jobs:
         run: python -m unittest -v
       - name: Run bot
         env:
+          STRUCTURE_V4_BOT_DB: ${{ runner.temp }}/gold-v4.sqlite3
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         shell: bash
