@@ -1,4 +1,4 @@
-"""Gold Liquidity Structure V4: H1/M15 or H1/M5 OHLC proxy fixed-expiry paper research. No order execution."""
+"""Gold Liquidity Structure V4: H1/M15 in both sessions, OHLC proxy fixed-expiry paper research. No order execution."""
 import argparse, csv, json, math, os, re, sqlite3, time
 from statistics import median
 from collections import defaultdict
@@ -169,7 +169,7 @@ def prior_levels(bars,cut,prev_exp,m5=None):
     return extra,True
 
 def lower_width(expiry):
-    return 15 if expiry.astimezone(TEHRAN).hour==22 else 5
+    return 15  # Both fixed-expiry sessions use M15.
 
 def decision(t,bars,h1=None,lower=None,prev_exp=None,*,prior_m5=None):
     """H1 structure and opposing session-specific lower frame break veto; complete bars only."""
@@ -418,7 +418,7 @@ def live(window=None):
     source=price_source(); key=required("TWELVE_DATA_API_KEY") if source=="twelvedata" else None
     token=required("TELEGRAM_BOT_TOKEN"); chat=required("TELEGRAM_CHAT_ID")
     con=connect(db_path()); bars=cached_bars(con); h1=m5=lower=None
-    print(f"Gold Liquidity Structure V4 Bot started (paper signals). Prices: {source}; H1 HH/HL or LH/LL + M15/M5 opposing-break veto; sessions: 19:30/22:00/01:30 Tehran",flush=True)
+    print(f"Gold Liquidity Structure V4 Bot started (paper signals). Prices: {source}; H1 HH/HL or LH/LL + M15 opposing-break veto; sessions: 19:30/22:00/01:30 Tehran",flush=True)
     while True:
         t=now()
         if window is not None and t>=window[1]+PRICE_DELAY+LAG+MIN:
@@ -512,7 +512,7 @@ def main():
     b=sub.add_parser("backtest"); b.add_argument("--prices",required=True); b.add_argument("--start",type=lambda x:datetime.fromisoformat(x).date()); b.add_argument("--end",type=lambda x:datetime.fromisoformat(x).date()); b.add_argument("--out",default="backtest.csv")
     s=sub.add_parser("export-signals"); s.add_argument("--out",default="signals.csv")
     a=p.parse_args()
-    if a.cmd=="version": print(f"Gold Liquidity Structure V4 Bot | 19:30-22:00 / 22:00-01:30 Tehran | H1 HH/HL-LH/LL | 19:30 H1/M15; 22:00 H1/M5 | liquidity + opposite BOS/CHoCH veto | 15m signals | paper only | prices {price_source()}")
+    if a.cmd=="version": print(f"Gold Liquidity Structure V4 Bot | 19:30-22:00 / 22:00-01:30 Tehran | H1 HH/HL-LH/LL | 19:30 H1/M15; 22:00 H1/M15 | liquidity + opposite BOS/CHoCH veto | 15m signals | paper only | prices {price_source()}")
     elif a.cmd=="live": live()
     elif a.cmd=="github-live": live(run_window(a.session,now()))
     elif a.cmd=="check":

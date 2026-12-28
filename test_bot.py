@@ -18,7 +18,7 @@ class Windows(unittest.TestCase):
         w=bot.run_window("second",self.t("2026-12-28","21:43"))
         self.assertEqual(bot.scoped_session(self.t("2026-12-29","00:15"),w),w[1])
         self.assertIsNone(bot.scoped_session(self.t("2026-12-28","21:59"),w))
-        self.assertEqual(bot.lower_width(w[1]),5)
+        self.assertEqual(bot.lower_width(w[1]),15)
         self.assertEqual(bot.run_window("second",self.t("2026-12-29","00:15")),w)
     def test_friday(self):
         w=bot.run_window("second",self.t("2026-12-25","21:43"))
