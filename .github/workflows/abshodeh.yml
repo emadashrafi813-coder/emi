@@ -12,34 +12,30 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 5
     defaults:
       run:
         working-directory: abshodeh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - run: python3 -m unittest
-      - name: Telegram delivery check
+      - name: Check configuration without sending messages
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python3 -c "import bot;bot.telegram('آزمایش ارتباط ایجنت آب‌شده نقدی نسخه ۲. اتصال قیمت هنوز تأیید نشده. این پیام سیگنال نیست.')"
-      - name: Check data source
-        if: always()
-        run: |
-          python3 -m pip install -q playwright
           python3 - <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as p:
-              b=p.chromium.launch(channel='chrome')
-              page=b.new_page()
-              page.goto('https://max.chartix.ir/dashboard?chart=AbshodeHazer&type=download-data',wait_until='domcontentloaded',timeout=60000)
-              try:
-                  page.get_by_text('5 Minutes',exact=True).first.wait_for(timeout=35000)
-              finally:
-                  print(page.title(),page.locator('body').inner_text()[:400])
-              b.close()
+          import os, json, urllib.request
+          if not os.getenv('TELEGRAM_CHAT_ID') or not os.getenv('TELEGRAM_BOT_TOKEN'):
+              raise SystemExit('Missing Telegram configuration')
+          try:
+              url='https://api.telegram.org/bot'+os.environ['TELEGRAM_BOT_TOKEN']+'/getWebhookInfo'
+              info=json.load(urllib.request.urlopen(url,timeout=15))
+              assert info['ok']
+              print('Webhook active' if info['result']['url'] else 'No webhook')
+          except Exception:
+              raise SystemExit('Cannot check webhook') from None
           PY
+          echo "Offline checks only. Live data disconnected." >> "$GITHUB_STEP_SUMMARY"
